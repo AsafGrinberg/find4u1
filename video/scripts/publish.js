@@ -28,6 +28,8 @@ const {shortenUrl} = require("./short");
 // גם מהפייפליין של טלגרם — כדי שכל הרשתות ייראו אותו דבר.
 const socials = require("../../functions/socials");
 const facebookPage = require("../../functions/facebook");
+// נוסחי התגובות באינסטגרם (בלי לינקים) — אותם טקסטים של ה-webhook.
+const replies = require("../../lib/social/replies");
 
 const VIDEO_DIR = path.join(__dirname, "..");
 const META_FILE = path.join(VIDEO_DIR, "out", "reel.json");
@@ -113,8 +115,10 @@ function productDetails(meta, links, options = {}) {
     );
   }
   if (withPrices && discount > 0) lines.push(`📉 ${discount}% הנחה`);
-  if (links.affiliate) lines.push(`🛒 לרכישה: ${links.affiliate}`);
-  if (links.site) lines.push(`🔗 דף המוצר באתר Find4U: ${links.site}`);
+  if (options.links !== false) {
+    if (links.affiliate) lines.push(`🛒 לרכישה: ${links.affiliate}`);
+    if (links.site) lines.push(`🔗 דף המוצר באתר Find4U: ${links.site}`);
+  }
 
   return lines.join("\n");
 }
@@ -124,7 +128,7 @@ function productDetails(meta, links, options = {}) {
 function networkCaption(meta, links, options = {}) {
   return [
     captionBody(meta),
-    productDetails(meta, links, {prices: false}),
+    productDetails(meta, links, {prices: false, links: options.links !== false}),
     options.note,
     options.signature,
     hashtags(meta),
@@ -806,23 +810,26 @@ async function main() {
   );
 
   const detailNote = "📍 כל המידע והמחירים אפשר למצוא בדף המוצר";
-  // אינסטגרם: רק הריל, עם כל הפרטים — אבל בלי קישור לאינסטגרם עצמה.
+  // אינסטגרם: בלי לינקים בכלל — לא בכיתוב ולא בתגובה. שם הם לא לחיצים,
+  // ופרסום לינקים הוא מה שמפעיל הגבלות של מטא. הלינק נשלח רק למי שמגיב
+  // או כותב הודעה פרטית (dmText ב-lib/social/replies.js).
+  const instagramNote =
+    "📍 רוצים את הלינק והמחיר? כתבו לנו הודעה פרטית (DM) ונשלח לך הכול 🙌";
   const instagramCaption = networkCaption(meta, links, {
-    note: detailNote,
-    signature: signatures.instagram,
+    note: instagramNote,
+    links: false,
   });
   // פייסבוק: אותו תוכן, בלי קישור לפייסבוק.
   const facebookCaption = networkCaption(meta, links, {
     note: detailNote,
     signature: signatures.facebook,
   });
-  // התגובה הראשונה באינסטגרם — הלינק עצמו, כי בכיתוב הוא לא לחיץ.
+  // התגובה הראשונה באינסטגרם — גם היא בלי לינק: שם המוצר והזמנה ל-DM.
+  // הסימון בסוף מזהה את התגובה שלנו, כדי שהבוט לא יענה לעצמו.
   const instagramComment = [
     `🛍️ ${meta.productName || "מוצר מ-Find4U"}`,
-    links.affiliate ? `🛒 לרכישה: ${links.affiliate}` : "",
-    links.site ? `🌐 דף המוצר: ${links.site}` : "",
-    detailNote,
-    signatures.instagram,
+    "📍 את הלינק והמחיר שולחים בהודעה פרטית — כתבו לנו ואחזיר לך מיד 🙌",
+    replies.OWN_MARKER,
   ]
     .filter(Boolean)
     .join("\n");
