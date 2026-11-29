@@ -243,6 +243,9 @@ async function postImportToFacebook(product) {
     message: text,
     comment: text,
     image: product.image,
+    // כל תמונות המוצר וסרטון המוצר באותו פוסט — כמו בטלגרם.
+    images: Array.isArray(product.gallery) ? product.gallery : [],
+    video: product.videoUrl || "",
     link: product.link,
   });
 }

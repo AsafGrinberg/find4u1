@@ -1495,6 +1495,9 @@ async function runRecommendedProducts() {
         message: text,
         comment: text,
         image: mainImage(product),
+        // כל תמונות המוצר וסרטון המוצר באותו פוסט — כמו בטלגרם.
+        images: galleryImages(product),
+        video: productVideoUrl(product),
         link: affiliateLink,
       });
       if (post.ok) {

@@ -511,6 +511,9 @@ async function runDealPosts(firestore) {
           message: text,
           comment: text,
           image: product.image,
+          // כל תמונות המוצר וסרטון המוצר באותו פוסט — כמו בטלגרם.
+          images: Array.isArray(product.gallery) ? product.gallery : [],
+          video: product.videoUrl || "",
           link: links.affiliate,
         });
         if (!facebookPost.ok) {

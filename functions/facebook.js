@@ -6,7 +6,8 @@
  * פרסום לדף הפייסבוק שלנו דרך Graph API (אותו טוקן של הדף).
  *
  * כל פוסט מקבל שני חלקים, כמו שביקשנו:
- *   1. הפוסט עצמו — תמונה + כל פרטי המוצר והלינקים.
+ *   1. הפוסט עצמו — כל תמונות המוצר (אלבום) + סרטון המוצר, אם יש, בפוסט
+ *      אחד — בדיוק כמו שזה נראה בטלגרם. כל פרטי המוצר והלינקים בכיתוב.
  *   2. תגובה ראשונה של הדף לאותו פוסט — שוב כל הפרטים והלינקים,
  *      כדי שהלינקים יהיו זמינים גם למי שפותח את התגובות.
  *
@@ -42,7 +43,11 @@ async function readJson(response, what) {
 }
 
 async function graphPost(endpoint, params) {
-  const response = await fetch(`${GRAPH}/${endpoint}`, {
+  return graphPostTo(GRAPH, endpoint, params);
+}
+
+async function graphPostTo(base, endpoint, params) {
+  const response = await fetch(`${base}/${endpoint}`, {
     method: "POST",
     headers: {"Content-Type": "application/x-www-form-urlencoded"},
     body: new URLSearchParams({
@@ -69,6 +74,104 @@ async function createFeedPost({message, link}) {
   return json.id;
 }
 
+/**
+ * מעלה תמונה כ"לא מפורסמת" ומחזיר את המזהה שלה, כדי לצרף אותה לפוסט אחד
+ * יחד עם שאר התמונות (אלבום) ועם הסרטון.
+ */
+async function uploadUnpublishedPhoto(image) {
+  const json = await graphPost(`${process.env.FB_PAGE_ID}/photos`, {
+    url: image,
+    published: "false",
+  });
+  return json.id || null;
+}
+
+/**
+ * מעלה סרטון של המוצר כ"לא מפורסם" כדי לצרף אותו לאותו פוסט עם התמונות.
+ * הסרטון נמשך מהכתובת של המוכר דרך file_url. כישלון כאן לא מפיל את הפוסט.
+ */
+async function uploadUnpublishedVideo(video) {
+  const response = await fetch(
+    `${GRAPH_VIDEO}/${process.env.FB_PAGE_ID}/videos`,
+    {
+      method: "POST",
+      headers: {"Content-Type": "application/x-www-form-urlencoded"},
+      body: new URLSearchParams({
+        file_url: video,
+        published: "false",
+        access_token: process.env.FB_PAGE_ACCESS_TOKEN,
+      }).toString(),
+    }
+  );
+  const json = await readJson(response, "video upload");
+  return json.id || null;
+}
+
+/**
+ * פוסט אחד עם כל המדיה: סרטון המוצר (אם יש) ואחריו כל התמונות, דרך
+ * attached_media. כך נראה בדיוק כמו הפוסט בטלגרם — לא פוסט תמונה +
+ * פוסט נפרד לסרטון.
+ */
+async function createMultiMediaPost({message, images = [], video}) {
+  const attached = [];
+  let videoAttached = false;
+
+  if (video) {
+    try {
+      const videoId = await uploadUnpublishedVideo(video);
+      if (videoId) {
+        attached.push(videoId);
+        videoAttached = true;
+      }
+    } catch (error) {
+      console.warn(`[facebook] product video upload failed: ${error.message}`);
+    }
+  }
+
+  for (const image of images) {
+    try {
+      const photoId = await uploadUnpublishedPhoto(image);
+      if (photoId) attached.push(photoId);
+    } catch (error) {
+      console.warn(`[facebook] photo upload failed (${image}): ${error.message}`);
+    }
+  }
+
+  if (attached.length === 0) return null;
+
+  const attachParams = (mediaIds) => {
+    const params = {message};
+    mediaIds.forEach((mediaId, index) => {
+      params[`attached_media[${index}]`] = JSON.stringify({media_fbid: mediaId});
+    });
+    return params;
+  };
+
+  try {
+    const json = await graphPost(
+      `${process.env.FB_PAGE_ID}/feed`,
+      attachParams(attached)
+    );
+    return json.id || null;
+  } catch (error) {
+    // סרטון שלא סיים להתעבד יכול להפיל את הפוסט כולו — מנסים שוב בלעדיו.
+    if (videoAttached) {
+      console.warn(
+        `[facebook] post with video failed (${error.message}) — retrying without the video`
+      );
+      const photos = attached.slice(1);
+      if (photos.length > 0) {
+        const json = await graphPost(
+          `${process.env.FB_PAGE_ID}/feed`,
+          attachParams(photos)
+        );
+        return json.id || null;
+      }
+    }
+    throw error;
+  }
+}
+
 async function commentOn(postId, message) {
   const json = await graphPost(`${postId}/comments`, {message});
   return json.id || null;
@@ -93,10 +196,12 @@ async function tryPinComment(commentId) {
  * מפרסם פוסט בדף + תגובה ראשונה של הדף.
  * message — הטקסט של הפוסט (כל פרטי המוצר והלינקים).
  * comment — טקסט התגובה; ברירת מחדל: אותו טקסט.
- * image   — תמונת המוצר (רשות).
+ * image   — תמונת המוצר הראשית (רשות).
+ * images  — כל תמונות המוצר; כולן עולות בפוסט אחד (רשות).
+ * video   — כתובת סרטון המוצר; עולה באותו פוסט עם התמונות (רשות).
  * link    — קישור לרכישה, לשימוש רק כשאין תמונה.
  */
-async function publish({message, comment, image, link} = {}) {
+async function publish({message, comment, image, images, video, link} = {}) {
   if (disabled()) return {ok: false, reason: "SKIP_FACEBOOK=1"};
   if (!configured()) {
     return {
@@ -108,10 +213,30 @@ async function publish({message, comment, image, link} = {}) {
   const text = String(message || "").trim();
   if (!text) return {ok: false, reason: "nothing to post"};
 
+  const gallery = [image]
+    .concat(Array.isArray(images) ? images : images ? [images] : [])
+    .map((url) => String(url || "").trim())
+    .filter(Boolean);
+  const unique = [...new Set(gallery)].slice(0, 10);
+  const videoUrl = String(video || "").trim();
+
   let postId = null;
-  if (image) {
+  if (unique.length > 0 || videoUrl) {
     try {
-      postId = await createPhotoPost({message: text, image});
+      postId = await createMultiMediaPost({
+        message: text,
+        images: unique,
+        video: videoUrl || undefined,
+      });
+    } catch (error) {
+      console.warn(
+        `[facebook] multi-media post failed (${error.message}) — falling back to a single photo`
+      );
+    }
+  }
+  if (!postId && unique.length > 0) {
+    try {
+      postId = await createPhotoPost({message: text, image: unique[0]});
     } catch (error) {
       console.warn(`[facebook] photo post failed (${error.message}) — trying a text post`);
     }
