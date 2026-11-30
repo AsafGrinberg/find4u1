@@ -447,6 +447,13 @@ async function youtubeAccessToken() {
   });
   const json = await response.json().catch(() => ({}));
   if (!response.ok || !json.access_token) {
+    if (json.error === "invalid_grant") {
+      throw new Error(
+        "ה-refresh token של יוטיוב פג או בוטל (invalid_grant). " +
+          "צריך להריץ מחדש: node scripts/auth-token.js youtube, " +
+          "ולהחליף את הסוד YOUTUBE_REFRESH_TOKEN ב-GitHub."
+      );
+    }
     throw new Error(
       `YouTube token: ${JSON.stringify(json).slice(0, 300)}`
     );

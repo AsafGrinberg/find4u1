@@ -101,6 +101,18 @@ async function accessToken() {
   });
   const json = await response.json().catch(() => ({}));
   if (!response.ok || !json.access_token) {
+    // invalid_grant = הטוקן עצמו מת (בוטל, או שפג תוקפו). אין מה לתקן בקוד —
+    // צריך להנפיק טוקן חדש. זה קורה גם כשה-OAuth consent screen במצב Testing
+    // ואז כל refresh token מת אחרי 7 ימים, לא משנה מה נעשה.
+    if (json.error === "invalid_grant") {
+      throw new Error(
+        "ה-refresh token של יוטיוב פג או בוטל (invalid_grant). " +
+          "צריך להריץ מחדש: node scripts/auth-token.js youtube, " +
+          "ולהחליף את הסוד YOUTUBE_REFRESH_TOKEN ב-GitHub (Settings → Secrets → Actions). " +
+          "אם זה חוזר כל כמה ימים — ה-OAuth consent screen בפרויקט Google Cloud במצב Testing; " +
+          "יש ללחוץ Publish app ואז להנפיק טוקן חדש."
+      );
+    }
     throw new Error(`YouTube token: ${JSON.stringify(json).slice(0, 300)}`);
   }
   return json.access_token;
