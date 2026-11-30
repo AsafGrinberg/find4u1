@@ -409,12 +409,16 @@ async function answerRepliesToOurs(
     if (await store.alreadyAnswered(child.id)) continue;
 
     if (DRY_RUN) {
-      console.log(`[reply] DRY_RUN would answer nested ${child.id}: ${text}`);
+      console.log(`[reply] DRY_RUN would answer in thread ${child.id}: ${text}`);
       answered += 1;
       continue;
     }
 
     try {
+      // יוטיוב לא מאפשרת לענות על תגובה שהיא עצמה תגובה: parentId של reply
+      // מחזיר 400 ("the request's input is invalid"). לכן התשובה שלנו נשלחת
+      // כ"תגובה לתגובה שלנו" — כלומר באותה רמה של התגובה של המשתמש, באותו
+      // שרשור, ישירות מתחתיה.
       const created = await api(
         token,
         "comments",
@@ -422,7 +426,7 @@ async function answerRepliesToOurs(
         {
           method: "POST",
           body: JSON.stringify({
-            snippet: {parentId: child.id, textOriginal: text},
+            snippet: {parentId: ourCommentId, textOriginal: text},
           }),
         }
       );
@@ -435,7 +439,7 @@ async function answerRepliesToOurs(
         repliedAt: new Date().toISOString(),
       });
       answered += 1;
-      console.log(`[reply] ${videoId}: answered nested ${child.id}`);
+      console.log(`[reply] ${videoId}: answered in thread ${child.id}`);
     } catch (error) {
       console.warn(
         `[reply] ${videoId}: nested reply failed — ${error.message}`
