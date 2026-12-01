@@ -38,7 +38,7 @@ const YT_API = "https://www.googleapis.com/youtube/v3";
 const GRAPH = "https://graph.facebook.com/v21.0";
 const GRAPH_VIDEO = "https://graph-video.facebook.com/v21.0";
 const TIKTOK = "https://open.tiktokapis.com/v2";
-const SITE_URL = (process.env.SITE_URL || "https://find4u.vercel.app").replace(
+const SITE_URL = (process.env.SITE_URL || "https://www.find4u.space").replace(
   /\/$/,
   ""
 );

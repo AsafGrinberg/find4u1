@@ -1,6 +1,6 @@
 // pages/sitemap.xml.js
 // מייצר sitemap דינמי מפיירבייס: עמודי הבית והאמון + כל הקטגוריות + כל המוצרים.
-// כתובת: https://find4u.vercel.app/sitemap.xml
+// כתובת: https://www.find4u.space/sitemap.xml
 import {
   ALL_PRODUCTS,
   categoryHref,

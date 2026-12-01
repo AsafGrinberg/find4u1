@@ -41,7 +41,7 @@ const TTS_DIR = path.join(PUBLIC_DIR, "tts");
 const OUT_DIR = path.join(VIDEO_DIR, "out");
 const SITE_DIR = path.join(VIDEO_DIR, "..", "public");
 const SITE_VIDEO_DIR = path.join(SITE_DIR, "videos");
-const SITE_URL = (process.env.SITE_URL || "https://find4u.vercel.app").replace(
+const SITE_URL = (process.env.SITE_URL || "https://www.find4u.space").replace(
   /\/$/,
   ""
 );

@@ -29,7 +29,7 @@ const TELEGRAM_BOT_TOKEN =
   process.env.TELEGRAM_BOT_TOKEN ||
   "8825712163:AAERjc3Xec0oKwbsuEvT0YPF6P7Ho175Mb0";
 const TELEGRAM_CHANNEL = process.env.TELEGRAM_CHANNEL || "@Find4U_official";
-const SITE_URL = (process.env.SITE_URL || "https://find4u.vercel.app").replace(/\/$/, "");
+const SITE_URL = (process.env.SITE_URL || "https://www.find4u.space").replace(/\/$/, "");
 
 // חנויות מועדפות: מזהי חנות (shop_id) של אליאקספרס, מופרדים בפסיק במשתנה
 // הסביבה PREFERRED_SHOP_IDS. ל-API אין סינון לפי חנות, לכן הבוט מדרג את

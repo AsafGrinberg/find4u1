@@ -37,14 +37,14 @@
    | `FB_PAGE_ID` / `FB_PAGE_ACCESS_TOKEN` | כמו ב-GitHub Actions |
    | `IG_USER_ID` / `IG_ACCESS_TOKEN` | כמו ב-GitHub Actions |
    | `FIREBASE_SERVICE_ACCOUNT` | *(רשות)* ה-JSON של חשבון השירות — רק כדי לרשום תגובות שטופלו |
-   | `SITE_URL` | `https://find4u.vercel.app` |
+   | `SITE_URL` | `https://www.find4u.space` |
 
    בלי `FIREBASE_SERVICE_ACCOUNT` ה-webhook עדיין עונה; הוא רק לא מסמן
    `answeredComments`, ואז הסריקה עלולה לענות שוב לאותה תגובה אחרי חצי שעה.
    אם ה-JSON מסתבך בהדבקה, אפשר להדביק אותו ב-base64.
 
 2. **App Dashboard → Messenger → Settings → Webhooks**
-   - Callback URL: `https://find4u.vercel.app/api/social/webhook`
+   - Callback URL: `https://www.find4u.space/api/social/webhook`
    - Verify token: אותו `META_WEBHOOK_VERIFY_TOKEN`
    - Subscribe to: `messages`, `messaging_postbacks`, `message_reactions`
 
@@ -63,7 +63,7 @@
 
 ```bash
 # אימות הכתובת (GET) — אמור להחזיר את הספרות של challenge
-curl -i "https://find4u.vercel.app/api/social/webhook?hub.mode=subscribe&hub.verify_token=<TOKEN>&hub.challenge=12345"
+curl -i "https://www.find4u.space/api/social/webhook?hub.mode=subscribe&hub.verify_token=<TOKEN>&hub.challenge=12345"
 ```
 
 POST אמיתי חייב להיחתם; בלי חתימה הוא מוחזר 401. לבדיקה מקומית מותר

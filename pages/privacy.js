@@ -13,7 +13,7 @@ export default function PrivacyPage() {
         {
           heading: 'מי אחראי על המידע',
           paragraphs: [
-            'Find4U (אתר find4u.vercel.app) היא האחראית על המידע המתואר כאן. לכל שאלה, בקשה או תלונה אפשר לכתוב ל-' +
+            'Find4U (אתר find4u.space) היא האחראית על המידע המתואר כאן. לכל שאלה, בקשה או תלונה אפשר לכתוב ל-' +
               CONTACT +
               ' ונגיב בהקדם.',
           ],

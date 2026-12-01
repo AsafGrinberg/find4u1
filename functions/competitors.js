@@ -28,7 +28,7 @@ const path = require("path");
 const {__test: ali} = require("./recommended");
 const {escapeHtml, shekels, telegramApi, siteUrlOf} = require("./deals");
 
-const SITE_URL = (process.env.SITE_URL || "https://find4u.vercel.app").replace(
+const SITE_URL = (process.env.SITE_URL || "https://www.find4u.space").replace(
   /\/$/,
   ""
 );
