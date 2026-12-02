@@ -8,6 +8,7 @@ const LINKS = [
   { href: '/alerts', label: 'התראות ירידת מחיר' },
   { href: '/privacy', label: 'מדיניות פרטיות' },
   { href: '/data-deletion', label: 'מחיקת נתונים' },
+  { href: '/terms', label: 'תנאי שימוש' },
 ];
 
 export default function Footer() {
