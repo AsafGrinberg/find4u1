@@ -36,6 +36,7 @@ const instagram = require("../../functions/instagram");
 const {initFirebase} = require("./product");
 // הנוסחים, מילת המפתח לבקשה ואיתור המוצר משותפים עם ה-webhook שבאתר.
 const replies = require("../../lib/social/replies");
+const {isQuietHours, describeQuietHours} = require("./quiet-hours");
 
 const MAX_REPLIES = Number(process.env.SOCIAL_REPLY_MAX_PER_RUN || 25);
 const MAX_AGE_DAYS = Number(process.env.SOCIAL_REPLY_MAX_AGE_DAYS || 14);
@@ -269,6 +270,13 @@ async function runPlatform(platform, db, store, budget) {
 }
 
 async function main() {
+  if (isQuietHours()) {
+    console.log(
+      `[social] quiet hours ${describeQuietHours()} — skipped without reading Firestore`
+    );
+    return;
+  }
+
   const db = initFirebase();
   const store = await openStore(db);
   let total = 0;
@@ -288,9 +296,29 @@ async function main() {
   console.log(`[social] done. answered ${total} comments`);
 }
 
+/**
+ * מכסת Firestore היומית של מסלול Spark נגמרת מוקדם, ומתאפסת ב-08:00 UTC
+ * (10:00 בישראל). עד אז כל ריצה נכשלת — זו לא תקלה בקוד, ולכן אין טעם
+ * לשלוח מייל כישלון כל חצי שעה כל הלילה. הריצה שאחרי האיפוס תמשיך כרגיל.
+ */
+function isQuotaError(error) {
+  return /RESOURCE_EXHAUSTED|Quota exceeded/i.test(
+    String((error && error.message) || error || "")
+  );
+}
+
 main()
   .then(() => process.exit(0))
   .catch((error) => {
+    if (isQuotaError(error)) {
+      console.warn(
+        "[social] skipped — the daily Firestore quota is used up " +
+          "(it resets at 08:00 UTC / 10:00 in Israel). The next run after " +
+          "the reset will reply again."
+      );
+      process.exit(0);
+      return;
+    }
     console.error("[social] failed:", error.message);
     process.exit(1);
   });

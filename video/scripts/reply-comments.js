@@ -45,6 +45,8 @@ const socials = require("../../functions/socials");
 
 loadEnvFile();
 
+const {isQuietHours, describeQuietHours} = require("./quiet-hours");
+
 const API = "https://www.googleapis.com/youtube/v3";
 const SITE_URL = (process.env.SITE_URL || "https://www.find4u.space").replace(
   /\/$/,
@@ -453,6 +455,13 @@ async function answerRepliesToOurs(
 }
 
 async function main() {
+  if (isQuietHours()) {
+    console.log(
+      `[reply] quiet hours ${describeQuietHours()} — skipped without reading Firestore`
+    );
+    return;
+  }
+
   const token = await accessToken();
   const store = await openStore();
 
@@ -630,9 +639,29 @@ async function main() {
   );
 }
 
+/**
+ * מכסת Firestore היומית של מסלול Spark נגמרת מוקדם, ומתאפסת ב-08:00 UTC
+ * (10:00 בישראל). עד אז כל ריצה נכשלת — זו לא תקלה בקוד, ולכן אין טעם
+ * לשלוח מייל כישלון כל חצי שעה כל הלילה. הריצה שאחרי האיפוס תמשיך כרגיל.
+ */
+function isQuotaError(error) {
+  return /RESOURCE_EXHAUSTED|Quota exceeded/i.test(
+    String((error && error.message) || error || "")
+  );
+}
+
 main()
   .then(() => process.exit(0))
   .catch((error) => {
+    if (isQuotaError(error)) {
+      console.warn(
+        "[reply] skipped — the daily Firestore quota is used up " +
+          "(it resets at 08:00 UTC / 10:00 in Israel). The next run after " +
+          "the reset will reply again."
+      );
+      process.exit(0);
+      return;
+    }
     console.error("[reply] failed:", error.message);
     process.exit(1);
   });
