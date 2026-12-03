@@ -18,7 +18,7 @@ import {
 
 import { auth, db, provider } from '../../firebase/firebase-config';
 import { fetchProducts } from '../../lib/products';
-import { fetchProductsServer } from '../../lib/firestore-server';
+import { fetchProductServer } from '../../lib/firestore-server';
 import {
   findProductByParam,
   formatPrice,
@@ -44,8 +44,8 @@ function categoriesOf(product) {
 }
 
 export async function getServerSideProps({ params }) {
-  const products = await fetchProductsServer();
-  const product = findProductByParam(products, params.id);
+  // מוצר אחד — לא כל הקטלוג. ראו fetchProductServer ב-lib/firestore-server.
+  const product = await fetchProductServer(params.id);
 
   if (!product) {
     return { notFound: true };

@@ -101,6 +101,15 @@ export default function CategoryPage({
   useEffect(() => {
     let cancelled = false;
 
+    // ה-SSR כבר הביא את המוצרים של הקטגוריה. קריאה שנייה מהדפדפן הייתה
+    // שולפת את כל הקטלוג שוב (עד 300 קריאות) בלי שום תועלת.
+    if (initialProducts.length > 0) {
+      setLoading(false);
+      return () => {
+        cancelled = true;
+      };
+    }
+
     fetchProducts().then((data) => {
       if (cancelled) return;
       if (data.length) setProducts(data);

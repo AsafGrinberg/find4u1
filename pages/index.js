@@ -64,6 +64,13 @@ export default function Home({ initialProducts = [], initialCategories = [] }) {
     let cancelled = false;
 
     async function load() {
+      // ה-SSR כבר הביא את הקטלוג. קריאה שנייה מהדפדפן שולפת את כל
+      // המוצרים שוב (עד 300 קריאות) ובזבזה את מכסת Firestore.
+      if (initialProducts.length > 0) {
+        setLoading(false);
+        return;
+      }
+
       const data = await fetchProducts();
       if (cancelled) return;
       setProducts((previous) => (data.length ? data : previous));
